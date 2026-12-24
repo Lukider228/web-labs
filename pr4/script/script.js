@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const formAnswers = document.querySelector('#formAnswers');
     const prevBtn = document.querySelector('#prev');
     const nextBtn = document.querySelector('#next');
+    const sendBtn = document.querySelector('#send');
 
     const questions = [
         {
@@ -96,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const playTest = () => {
+        const finalAnswers = [];
         let numberQuestion = 0;
 
         // виведення відповідей
@@ -105,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 answerItem.classList.add('answers-item', 'd-flex', 'justify-content-center');
 
                 answerItem.innerHTML = `
-                    <input type="radio" id="${answer.title}" name="answer" class="d-none">
+                    <input type="${questions[index].type}" id="${answer.title}" name="answer" class="d-none" value="${answer.title}">
                     <label for="${answer.title}" class="d-flex flex-column justify-content-between">
                         <img class="answerImg" src="${answer.url}" alt="burger">
                         <span>${answer.title}</span>
@@ -119,23 +121,68 @@ document.addEventListener('DOMContentLoaded', () => {
         // виведення питання
         const renderQuestions = (indexQuestion) => {
             formAnswers.innerHTML = '';
-            questionTitle.textContent = `${questions[indexQuestion].question}`;
-            renderAnswers(indexQuestion);
 
-            if (numberQuestion > 0) {
-                prevBtn.classList.remove('d-none');
-            } else {
-                prevBtn.classList.add('d-none');
-            }
+            switch (true) {
+                case numberQuestion === 0:
+                    questionTitle.textContent = `${questions[indexQuestion].question}`;
+                    renderAnswers(indexQuestion);
+                    prevBtn.classList.add('d-none');
+                    nextBtn.classList.remove('d-none');
+                    sendBtn.classList.add('d-none');
+                    break;
 
-            if (numberQuestion === questions.length - 1) {
-                nextBtn.classList.add('d-none');
-            } else {
-                nextBtn.classList.remove('d-none');
+                case numberQuestion > 0 && numberQuestion <= questions.length - 1:
+                    questionTitle.textContent = `${questions[indexQuestion].question}`;
+                    renderAnswers(indexQuestion);
+                    prevBtn.classList.remove('d-none');
+                    nextBtn.classList.remove('d-none');
+                    sendBtn.classList.add('d-none');
+                    break;
+
+                case numberQuestion === questions.length:
+                    questionTitle.textContent = '';
+                    formAnswers.innerHTML = `
+                        <div class="form-group">
+                            <label for="numberPhone">Введіть номер телефону</label>
+                            <input type="tel" class="form-control" id="numberPhone" placeholder="Номер телефону">
+                        </div>
+                    `;
+                    prevBtn.classList.add('d-none');
+                    nextBtn.classList.add('d-none');
+                    sendBtn.classList.remove('d-none');
+                    break;
+
+                case numberQuestion === questions.length + 1:
+                    formAnswers.textContent = "Дякуємо за вибір! Наш менеджер з вами зв'яжеться.";
+                    sendBtn.classList.add('d-none');
+                    setTimeout(() => {
+                        modalBlock.classList.remove('d-block');
+                    }, 2000);
+                    break;
             }
         };
 
         renderQuestions(numberQuestion);
+
+        // збір відповідей користувача
+        const checkAnswer = () => {
+            const obj = {};
+            const inputs = [...formAnswers.elements].filter((input) => input.checked || input.id === 'numberPhone');
+
+            inputs.forEach((input, index) => {
+                switch (true) {
+                    case numberQuestion >= 0 && numberQuestion <= questions.length - 1:
+                        obj[`${index}_${questions[numberQuestion].question}`] = input.value;
+                        break;
+
+                    case numberQuestion === questions.length:
+                        obj['Номер телефону'] = input.value;
+                        break;
+                }
+            });
+
+            finalAnswers.push(obj);
+        };
 
         prevBtn.onclick = () => {
             numberQuestion--;
@@ -143,8 +190,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         nextBtn.onclick = () => {
+            checkAnswer();
             numberQuestion++;
             renderQuestions(numberQuestion);
+        };
+
+        sendBtn.onclick = () => {
+            checkAnswer();
+            numberQuestion++;
+            renderQuestions(numberQuestion);
+            console.log(finalAnswers);
         };
     };
 });
