@@ -409,6 +409,7 @@ button {
 
 .modal {
     position: fixed;
+    overflow-y: auto;
     left: 0;
     top: 0;
     width: 100%;

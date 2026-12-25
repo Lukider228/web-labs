@@ -19,8 +19,15 @@ const restaurantRating = document.querySelector('.menu .rating');
 const restaurantPrice = document.querySelector('.menu .price');
 const restaurantCategory = document.querySelector('.menu .category');
 const inputSearch = document.querySelector('.input-search');
+const cartButton = document.querySelector('#cart-button');
+const modalCart = document.querySelector('.modal-cart');
+const modalBody = document.querySelector('.modal-cart .modal-body');
+const modalPrice = document.querySelector('.modal-pricetag');
+const closeCart = document.querySelector('.modal-cart .close');
+const buttonClearCart = document.querySelector('.clear-cart');
 
 let login = localStorage.getItem('deliveryLogin');
+let cart = [];
 
 // запит до сервера
 const getData = async function (url) {
@@ -63,11 +70,15 @@ function checkAuth() {
         userName.style.display = 'inline';
         buttonAuth.style.display = 'none';
         buttonOut.style.display = 'flex';
+        cartButton.style.display = 'flex';
+        cart = JSON.parse(localStorage.getItem(`deliveryCart_${login}`)) || [];
     } else {
         userName.textContent = '';
         userName.style.display = 'none';
         buttonAuth.style.display = 'flex';
         buttonOut.style.display = 'none';
+        cartButton.style.display = 'none';
+        cart = [];
     }
 }
 
@@ -91,6 +102,7 @@ function logOut() {
     localStorage.removeItem('deliveryLogin');
     logInForm.reset();
     checkAuth();
+    returnMain();
 }
 
 // картка ресторану
@@ -120,7 +132,7 @@ function createCardRestaurant(restaurant) {
 
 // картка страви
 function createCardGood(goods) {
-    const { description, image, name, price } = goods;
+    const { id, description, image, name, price } = goods;
 
     const card = document.createElement('div');
     card.className = 'card';
@@ -135,11 +147,11 @@ function createCardGood(goods) {
                 <div class="ingredients">${description}</div>
             </div>
             <div class="card-buttons">
-                <button class="button button-primary button-add-cart">
+                <button class="button button-primary button-add-cart" id="${id}">
                     <span class="button-card-text">У кошик</span>
                     <span class="button-cart-svg"></span>
                 </button>
-                <strong class="card-price-bold">${price} ₴</strong>
+                <strong class="card-price card-price-bold">${price} ₴</strong>
             </div>
         </div>
     `);
@@ -234,6 +246,100 @@ function searchGoods(event) {
         });
 }
 
+// відкриття і закриття кошика
+function toggleModalCart() {
+    modalCart.classList.toggle('is-open');
+
+    if (modalCart.classList.contains('is-open')) {
+        disableScroll();
+    } else {
+        enableScroll();
+    }
+}
+
+function saveCart() {
+    localStorage.setItem(`deliveryCart_${login}`, JSON.stringify(cart));
+}
+
+// додавання страви в кошик
+function addToCart(event) {
+    const buttonAddToCart = event.target.closest('.button-add-cart');
+
+    if (buttonAddToCart) {
+        if (!login) {
+            toggleModalAuth();
+            return;
+        }
+
+        const card = buttonAddToCart.closest('.card');
+        const title = card.querySelector('.card-title-reg').textContent;
+        const cost = card.querySelector('.card-price').textContent;
+        const id = buttonAddToCart.id;
+
+        const food = cart.find(function (item) {
+            return item.id === id;
+        });
+
+        if (food) {
+            food.count += 1;
+        } else {
+            cart.push({ id, title, cost, count: 1 });
+        }
+        saveCart();
+    }
+}
+
+// виведення товарів у кошику
+function renderCart() {
+    modalBody.textContent = '';
+
+    cart.forEach(function ({ id, title, cost, count }) {
+        const itemCart = `
+            <div class="food-row">
+                <span class="food-name">${title}</span>
+                <strong class="food-price">${cost}</strong>
+                <div class="food-counter">
+                    <button class="counter-button counter-minus" data-id="${id}">-</button>
+                    <span class="counter">${count}</span>
+                    <button class="counter-button counter-plus" data-id="${id}">+</button>
+                </div>
+            </div>
+        `;
+
+        modalBody.insertAdjacentHTML('beforeend', itemCart);
+    });
+
+    const totalPrice = cart.reduce(function (result, item) {
+        return result + parseFloat(item.cost) * item.count;
+    }, 0);
+
+    modalPrice.textContent = `${totalPrice} ₴`;
+}
+
+// зміна кількості товару
+function changeCount(event) {
+    const target = event.target;
+
+    if (target.classList.contains('counter-button')) {
+        const food = cart.find(function (item) {
+            return item.id === target.dataset.id;
+        });
+
+        if (target.classList.contains('counter-minus')) {
+            food.count--;
+            if (food.count === 0) {
+                cart.splice(cart.indexOf(food), 1);
+            }
+        }
+        if (target.classList.contains('counter-plus')) {
+            food.count++;
+        }
+
+        saveCart();
+        renderCart();
+    }
+}
+
 buttonAuth.addEventListener('click', toggleModalAuth);
 closeAuth.addEventListener('click', toggleModalAuth);
 modalAuth.addEventListener('click', function (event) {
@@ -247,6 +353,23 @@ buttonOut.addEventListener('click', logOut);
 cardsRestaurants.addEventListener('click', openGoods);
 logo.addEventListener('click', returnMain);
 inputSearch.addEventListener('keydown', searchGoods);
+cardsMenu.addEventListener('click', addToCart);
+modalBody.addEventListener('click', changeCount);
+closeCart.addEventListener('click', toggleModalCart);
+cartButton.addEventListener('click', function () {
+    renderCart();
+    toggleModalCart();
+});
+modalCart.addEventListener('click', function (event) {
+    if (event.target.classList.contains('is-open')) {
+        toggleModalCart();
+    }
+});
+buttonClearCart.addEventListener('click', function () {
+    cart.length = 0;
+    saveCart();
+    renderCart();
+});
 
 checkAuth();
 
