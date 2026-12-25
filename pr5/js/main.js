@@ -25,6 +25,13 @@ const modalBody = document.querySelector('.modal-cart .modal-body');
 const modalPrice = document.querySelector('.modal-pricetag');
 const closeCart = document.querySelector('.modal-cart .close');
 const buttonClearCart = document.querySelector('.clear-cart');
+const buttonOrder = document.querySelector('.button-order');
+const phoneInput = document.querySelector('#phone');
+
+// підключення до бази даних Firebase
+firebase.initializeApp({
+    databaseURL: 'https://burger-quiz-a5d00-default-rtdb.europe-west1.firebasedatabase.app'
+});
 
 let login = localStorage.getItem('deliveryLogin');
 let cart = [];
@@ -101,6 +108,7 @@ function logOut() {
     login = '';
     localStorage.removeItem('deliveryLogin');
     logInForm.reset();
+    phoneInput.value = '';
     checkAuth();
     returnMain();
 }
@@ -248,6 +256,7 @@ function searchGoods(event) {
 
 // відкриття і закриття кошика
 function toggleModalCart() {
+    phoneInput.style.border = '';
     modalCart.classList.toggle('is-open');
 
     if (modalCart.classList.contains('is-open')) {
@@ -309,11 +318,60 @@ function renderCart() {
         modalBody.insertAdjacentHTML('beforeend', itemCart);
     });
 
-    const totalPrice = cart.reduce(function (result, item) {
+    if (cart.length === 0) {
+        modalBody.textContent = 'Кошик порожній';
+    }
+
+    modalPrice.textContent = `${getTotalPrice()} ₴`;
+}
+
+function getTotalPrice() {
+    return cart.reduce(function (result, item) {
         return result + parseFloat(item.cost) * item.count;
     }, 0);
+}
 
-    modalPrice.textContent = `${totalPrice} ₴`;
+function clearCart() {
+    cart.length = 0;
+    saveCart();
+    renderCart();
+}
+
+// відправка замовлення в базу даних
+function sendOrder() {
+    if (cart.length === 0) {
+        return;
+    }
+
+    const phone = phoneInput.value.replace(/[\s()-]/g, '');
+    if (!/^\+?\d{10,12}$/.test(phone)) {
+        phoneInput.style.border = '2px solid red';
+        return;
+    }
+    phoneInput.style.border = '';
+
+    const order = {
+        login: login,
+        phone: phone,
+        date: new Date().toLocaleString('uk-UA'),
+        goods: cart,
+        totalPrice: getTotalPrice()
+    };
+
+    buttonOrder.disabled = true;
+    firebase.database().ref().child('orders').push(order)
+        .then(function () {
+            clearCart();
+            phoneInput.value = '';
+            modalBody.textContent = 'Дякуємо! Ваше замовлення прийнято';
+        })
+        .catch(function (error) {
+            modalBody.textContent = 'Помилка! Замовлення не відправлено';
+            console.log(error.message);
+        })
+        .finally(function () {
+            buttonOrder.disabled = false;
+        });
 }
 
 // зміна кількості товару
@@ -365,11 +423,8 @@ modalCart.addEventListener('click', function (event) {
         toggleModalCart();
     }
 });
-buttonClearCart.addEventListener('click', function () {
-    cart.length = 0;
-    saveCart();
-    renderCart();
-});
+buttonClearCart.addEventListener('click', clearCart);
+buttonOrder.addEventListener('click', sendOrder);
 
 checkAuth();
 

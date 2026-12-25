@@ -548,6 +548,19 @@ button {
     margin-right: 10px;
 }
 
+.order-phone {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    font-size: 18px;
+    margin-bottom: 22px;
+}
+
+.order-phone .input {
+    padding-left: 11px;
+}
+
 .modal-footer {
     display: flex;
     align-items: center;
