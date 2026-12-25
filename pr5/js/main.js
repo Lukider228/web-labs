@@ -14,8 +14,23 @@ const restaurants = document.querySelector('.restaurants');
 const cardsRestaurants = document.querySelector('.cards-restaurants');
 const menu = document.querySelector('.menu');
 const cardsMenu = document.querySelector('.cards-menu');
+const restaurantTitle = document.querySelector('.restaurant-title');
+const restaurantRating = document.querySelector('.menu .rating');
+const restaurantPrice = document.querySelector('.menu .price');
+const restaurantCategory = document.querySelector('.menu .category');
 
 let login = localStorage.getItem('deliveryLogin');
+
+// запит до сервера
+const getData = async function (url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`Помилка за адресою ${url}, статус помилки ${response.status}`);
+    }
+
+    return await response.json();
+};
 
 // відкриття і закриття вікна авторизації
 function toggleModalAuth() {
@@ -78,19 +93,22 @@ function logOut() {
 }
 
 // картка ресторану
-function createCardRestaurant() {
+function createCardRestaurant(restaurant) {
+    const { image, kitchen, name, price, products, stars, time_of_delivery: timeOfDelivery } = restaurant;
+
     const card = `
-        <a class="card card-restaurant">
-            <img src="img/pizza-plus/preview.jpg" alt="image" class="card-image" />
+        <a class="card card-restaurant" data-products="${products}" data-name="${name}"
+            data-stars="${stars}" data-price="${price}" data-kitchen="${kitchen}">
+            <img src="${image}" alt="image" class="card-image" />
             <div class="card-text">
                 <div class="card-heading">
-                    <h3 class="card-title">Піца плюс</h3>
-                    <span class="card-tag tag">50 хвилин</span>
+                    <h3 class="card-title">${name}</h3>
+                    <span class="card-tag tag">${timeOfDelivery} хвилин</span>
                 </div>
                 <div class="card-info">
-                    <div class="rating">4.5</div>
-                    <div class="price">від 200 ₴</div>
-                    <div class="category">Піца</div>
+                    <div class="rating">${stars}</div>
+                    <div class="price">від ${price} ₴</div>
+                    <div class="category">${kitchen}</div>
                 </div>
             </div>
         </a>
@@ -100,27 +118,27 @@ function createCardRestaurant() {
 }
 
 // картка страви
-function createCardGood() {
+function createCardGood(goods) {
+    const { description, image, name, price } = goods;
+
     const card = document.createElement('div');
     card.className = 'card';
 
     card.insertAdjacentHTML('beforeend', `
-        <img src="img/pizza-plus/pizza-vesuvius.jpg" alt="image" class="card-image" />
+        <img src="${image}" alt="image" class="card-image" />
         <div class="card-text">
             <div class="card-heading">
-                <h3 class="card-title card-title-reg">Піца Везувій</h3>
+                <h3 class="card-title card-title-reg">${name}</h3>
             </div>
             <div class="card-info">
-                <div class="ingredients">Соус томатний, сир "Моцарелла", шинка, пепероні,
-                    перець "Халапіння", соус "Тобаско", томати.
-                </div>
+                <div class="ingredients">${description}</div>
             </div>
             <div class="card-buttons">
                 <button class="button button-primary button-add-cart">
                     <span class="button-card-text">У кошик</span>
                     <span class="button-cart-svg"></span>
                 </button>
-                <strong class="card-price-bold">545 ₴</strong>
+                <strong class="card-price-bold">${price} ₴</strong>
             </div>
         </div>
     `);
@@ -140,9 +158,15 @@ function openGoods(event) {
             restaurants.classList.add('hide');
             menu.classList.remove('hide');
 
-            createCardGood();
-            createCardGood();
-            createCardGood();
+            // інформація про ресторан біля заголовка
+            restaurantTitle.textContent = restaurant.dataset.name;
+            restaurantRating.textContent = restaurant.dataset.stars;
+            restaurantPrice.textContent = `від ${restaurant.dataset.price} ₴`;
+            restaurantCategory.textContent = restaurant.dataset.kitchen;
+
+            getData(`./db/${restaurant.dataset.products}`).then(function (data) {
+                data.forEach(createCardGood);
+            });
         } else {
             toggleModalAuth();
         }
@@ -171,6 +195,6 @@ logo.addEventListener('click', returnMain);
 
 checkAuth();
 
-createCardRestaurant();
-createCardRestaurant();
-createCardRestaurant();
+getData('./db/partners.json').then(function (data) {
+    data.forEach(createCardRestaurant);
+});
