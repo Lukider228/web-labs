@@ -162,10 +162,13 @@ button {
 }
 
 .promo-slider {
+    border-radius: 10px;
+    margin-bottom: 56px;
+}
 
-    width: 600px;
-    height: 300px;
-
+.promo-slider .promo {
+    height: auto;
+    margin-bottom: 0;
 }
 
 .promo {
@@ -836,5 +839,12 @@ button {
 
     .footer-link:not(:last-child) {
         margin-right: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .promo-slider .swiper-button-prev,
+    .promo-slider .swiper-button-next {
+        display: none;
     }
 }
