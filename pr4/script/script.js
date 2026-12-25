@@ -10,85 +10,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextBtn = document.querySelector('#next');
     const sendBtn = document.querySelector('#send');
 
-    const questions = [
-        {
-            question: "Якого кольору бургер?",
-            answers: [
-                {
-                    title: 'Стандарт',
-                    url: './image/burger.png'
-                },
-                {
-                    title: 'Чорний',
-                    url: './image/burgerBlack.png'
-                }
-            ],
-            type: 'radio'
-        },
-        {
-            question: "З якого м'яса котлета?",
-            answers: [
-                {
-                    title: 'Курка',
-                    url: './image/chickenMeat.png'
-                },
-                {
-                    title: 'Яловичина',
-                    url: './image/beefMeat.png'
-                },
-                {
-                    title: 'Свинина',
-                    url: './image/porkMeat.png'
-                }
-            ],
-            type: 'radio'
-        },
-        {
-            question: "Додаткові інгредієнти ?",
-            answers: [
-                {
-                    title: 'Помідор',
-                    url: './image/tomato.png'
-                },
-                {
-                    title: 'Огірок',
-                    url: './image/cucumber.png'
-                },
-                {
-                    title: 'Салат',
-                    url: './image/salad.png'
-                },
-                {
-                    title: 'Цибуля',
-                    url: './image/onion.png'
-                }
-            ],
-            type: 'checkbox'
-        },
-        {
-            question: "Додати соус?",
-            answers: [
-                {
-                    title: 'Часниковий',
-                    url: './image/sauce1.png'
-                },
-                {
-                    title: 'Томатний',
-                    url: './image/sauce2.png'
-                },
-                {
-                    title: 'Гірчичний',
-                    url: './image/sauce3.png'
-                }
-            ],
-            type: 'radio'
-        }
-    ];
+    // підключення до бази даних Firebase
+    firebase.initializeApp({
+        databaseURL: 'https://burger-quiz-a5d00-default-rtdb.europe-west1.firebasedatabase.app'
+    });
+
+    // отримання питань з бази даних
+    const getData = () => {
+        questionTitle.textContent = '';
+        formAnswers.textContent = 'Завантаження...';
+        prevBtn.classList.add('d-none');
+        nextBtn.classList.add('d-none');
+        sendBtn.classList.add('d-none');
+
+        firebase.database().ref().child('questions').once('value')
+            .then((snap) => playTest(snap.val()))
+            .catch((err) => {
+                formAnswers.textContent = 'Помилка завантаження даних!';
+                console.error(err);
+            });
+    };
 
     // відкриття модального вікна
     btnOpenModal.addEventListener('click', () => {
         modalBlock.classList.add('d-block');
-        playTest();
+        getData();
     });
 
     // закриття модального вікна
@@ -96,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modalBlock.classList.remove('d-block');
     });
 
-    const playTest = () => {
+    const playTest = (questions) => {
         const finalAnswers = [];
         let numberQuestion = 0;
 
@@ -199,6 +145,9 @@ document.addEventListener('DOMContentLoaded', () => {
             checkAnswer();
             numberQuestion++;
             renderQuestions(numberQuestion);
+
+            // запис відповідей у базу даних
+            firebase.database().ref().child('contacts').push(finalAnswers);
             console.log(finalAnswers);
         };
     };
