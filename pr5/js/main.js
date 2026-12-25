@@ -18,6 +18,7 @@ const restaurantTitle = document.querySelector('.restaurant-title');
 const restaurantRating = document.querySelector('.menu .rating');
 const restaurantPrice = document.querySelector('.menu .price');
 const restaurantCategory = document.querySelector('.menu .category');
+const inputSearch = document.querySelector('.input-search');
 
 let login = localStorage.getItem('deliveryLogin');
 
@@ -159,6 +160,8 @@ function openGoods(event) {
             menu.classList.remove('hide');
 
             // інформація про ресторан біля заголовка
+            restaurantRating.classList.remove('hide');
+            restaurantPrice.classList.remove('hide');
             restaurantTitle.textContent = restaurant.dataset.name;
             restaurantRating.textContent = restaurant.dataset.stars;
             restaurantPrice.textContent = `від ${restaurant.dataset.price} ₴`;
@@ -180,6 +183,57 @@ function returnMain() {
     menu.classList.add('hide');
 }
 
+// пошук страв за назвою
+function searchGoods(event) {
+    if (event.key !== 'Enter') {
+        return;
+    }
+
+    const value = inputSearch.value.trim().toLowerCase();
+
+    if (!value) {
+        inputSearch.value = '';
+        inputSearch.style.backgroundColor = '#ff0000';
+        setTimeout(function () {
+            inputSearch.style.backgroundColor = '';
+        }, 1500);
+        return;
+    }
+
+    getData('./db/partners.json')
+        .then(function (data) {
+            // завантажуємо меню всіх ресторанів
+            return Promise.all(data.map(function (partner) {
+                return getData(`./db/${partner.products}`);
+            }));
+        })
+        .then(function (menus) {
+            const resultSearch = menus.flat().filter(function (item) {
+                return item.name.toLowerCase().includes(value);
+            });
+
+            cardsMenu.textContent = '';
+            containerPromo.classList.add('hide');
+            restaurants.classList.add('hide');
+            menu.classList.remove('hide');
+
+            restaurantRating.classList.add('hide');
+            restaurantPrice.classList.add('hide');
+
+            if (resultSearch.length > 0) {
+                restaurantTitle.textContent = 'Результат пошуку';
+                restaurantCategory.textContent = 'різна кухня';
+                resultSearch.forEach(createCardGood);
+            } else {
+                restaurantTitle.textContent = 'Нічого не знайдено';
+                restaurantCategory.textContent = '';
+            }
+        })
+        .catch(function (error) {
+            console.log(error.message);
+        });
+}
+
 buttonAuth.addEventListener('click', toggleModalAuth);
 closeAuth.addEventListener('click', toggleModalAuth);
 modalAuth.addEventListener('click', function (event) {
@@ -192,6 +246,7 @@ logInForm.addEventListener('submit', logIn);
 buttonOut.addEventListener('click', logOut);
 cardsRestaurants.addEventListener('click', openGoods);
 logo.addEventListener('click', returnMain);
+inputSearch.addEventListener('keydown', searchGoods);
 
 checkAuth();
 
