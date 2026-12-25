@@ -1,3 +1,5 @@
+'use strict';
+
 const buttonAuth = document.querySelector('.button-auth');
 const buttonOut = document.querySelector('.button-out');
 const userName = document.querySelector('.user-name');
@@ -6,6 +8,12 @@ const closeAuth = document.querySelector('.close-auth');
 const logInForm = document.querySelector('#logInForm');
 const loginInput = document.querySelector('#login');
 const passwordInput = document.querySelector('#password');
+const logo = document.querySelector('.logo');
+const containerPromo = document.querySelector('.container-promo');
+const restaurants = document.querySelector('.restaurants');
+const cardsRestaurants = document.querySelector('.cards-restaurants');
+const menu = document.querySelector('.menu');
+const cardsMenu = document.querySelector('.cards-menu');
 
 let login = localStorage.getItem('deliveryLogin');
 
@@ -69,6 +77,85 @@ function logOut() {
     checkAuth();
 }
 
+// картка ресторану
+function createCardRestaurant() {
+    const card = `
+        <a class="card card-restaurant">
+            <img src="img/pizza-plus/preview.jpg" alt="image" class="card-image" />
+            <div class="card-text">
+                <div class="card-heading">
+                    <h3 class="card-title">Піца плюс</h3>
+                    <span class="card-tag tag">50 хвилин</span>
+                </div>
+                <div class="card-info">
+                    <div class="rating">4.5</div>
+                    <div class="price">від 200 ₴</div>
+                    <div class="category">Піца</div>
+                </div>
+            </div>
+        </a>
+    `;
+
+    cardsRestaurants.insertAdjacentHTML('beforeend', card);
+}
+
+// картка страви
+function createCardGood() {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    card.insertAdjacentHTML('beforeend', `
+        <img src="img/pizza-plus/pizza-vesuvius.jpg" alt="image" class="card-image" />
+        <div class="card-text">
+            <div class="card-heading">
+                <h3 class="card-title card-title-reg">Піца Везувій</h3>
+            </div>
+            <div class="card-info">
+                <div class="ingredients">Соус томатний, сир "Моцарелла", шинка, пепероні,
+                    перець "Халапіння", соус "Тобаско", томати.
+                </div>
+            </div>
+            <div class="card-buttons">
+                <button class="button button-primary button-add-cart">
+                    <span class="button-card-text">У кошик</span>
+                    <span class="button-cart-svg"></span>
+                </button>
+                <strong class="card-price-bold">545 ₴</strong>
+            </div>
+        </div>
+    `);
+
+    cardsMenu.insertAdjacentElement('beforeend', card);
+}
+
+// відкриття меню ресторану
+function openGoods(event) {
+    const target = event.target;
+    const restaurant = target.closest('.card-restaurant');
+
+    if (restaurant) {
+        if (login) {
+            cardsMenu.textContent = '';
+            containerPromo.classList.add('hide');
+            restaurants.classList.add('hide');
+            menu.classList.remove('hide');
+
+            createCardGood();
+            createCardGood();
+            createCardGood();
+        } else {
+            toggleModalAuth();
+        }
+    }
+}
+
+// повернення на головну
+function returnMain() {
+    containerPromo.classList.remove('hide');
+    restaurants.classList.remove('hide');
+    menu.classList.add('hide');
+}
+
 buttonAuth.addEventListener('click', toggleModalAuth);
 closeAuth.addEventListener('click', toggleModalAuth);
 modalAuth.addEventListener('click', function (event) {
@@ -79,5 +166,11 @@ modalAuth.addEventListener('click', function (event) {
 });
 logInForm.addEventListener('submit', logIn);
 buttonOut.addEventListener('click', logOut);
+cardsRestaurants.addEventListener('click', openGoods);
+logo.addEventListener('click', returnMain);
 
 checkAuth();
+
+createCardRestaurant();
+createCardRestaurant();
+createCardRestaurant();
